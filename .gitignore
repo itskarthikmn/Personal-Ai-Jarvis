@@ -3,3 +3,10 @@ contact.csv
 jarvis.db
 /backend/___pycache___
 /backend/cookie.json
+
+# Face unlock data stays on your own computer
+backend/auth/samples/*
+!backend/auth/samples/.gitkeep
+backend/auth/trainer/*
+!backend/auth/trainer/.gitkeep
+__pycache__/
