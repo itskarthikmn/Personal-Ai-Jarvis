@@ -9,6 +9,8 @@ from backend.config import ASSISTANT_NAME, SPEECH_LANGUAGE
 
 # commands are refused until face unlock succeeds
 _unlocked = False
+# set by the wake word process, see run.py
+_wake_event = None
 
 # optional polite words before a command, e.g. "can you please open notepad"
 POLITE = r"^(?:(?:hey|please|can you|could you)\s+)*"
@@ -20,6 +22,18 @@ CALL_COMMAND = re.compile(POLITE + r"(?:make\s+)?(?:an?\s+)?(?:(?:phone|voice|vi
 def set_unlocked(value):
     global _unlocked
     _unlocked = value
+
+
+def watch_wake_word(wake_event):
+    """Start listening on the page whenever the wake word is heard."""
+    global _wake_event
+    _wake_event = wake_event
+    while True:
+        eel.sleep(0.2)
+        if wake_event.is_set():
+            wake_event.clear()
+            if _unlocked:
+                eel.wakeUp()
 
 
 def speak(text):
@@ -130,4 +144,7 @@ def takeAllCommands(message=None):
         speak("Something went wrong.")
     finally:
         eel.ShowHood()
+        # ignore a wake word heard while this command was running
+        if _wake_event is not None:
+            _wake_event.clear()
     return query

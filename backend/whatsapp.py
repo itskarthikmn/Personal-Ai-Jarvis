@@ -11,9 +11,10 @@ import pyautogui
 comtypes.client.GetModule("UIAutomationCore.dll")
 from comtypes.gen import UIAutomationClient as UIA
 
+from backend.config import WHATSAPP_BUTTONS
+
 WINDOW_CLASS = "WinUIDesktopWin32WindowClass"
 OPEN_TIMEOUT = 25
-CALL_BUTTONS = {"call": "Voice call", "video call": "Video call"}
 
 
 class WhatsAppError(Exception):
@@ -146,7 +147,7 @@ def _clear(uia, box, draft):
 def send_message(phone, message):
     uia = _automation()
     box = _open_chat(uia, phone, message)
-    button = _find_button(uia, "Send")
+    button = _find_button(uia, WHATSAPP_BUTTONS["message"])
     if button:
         _click(button)
     elif _focus(uia, box):
@@ -162,7 +163,7 @@ def start_call(phone, kind):
     marker = "jarvis-" + uuid.uuid4().hex[:8]
     box = _open_chat(uia, phone, marker)
     _clear(uia, box, marker)
-    name = CALL_BUTTONS[kind]
+    name = WHATSAPP_BUTTONS[kind]
     button = _wait(lambda: _find_button(uia, name), 12)
     if button is None:
         raise WhatsAppError(f"I could not find the {name.lower()} button")

@@ -2,6 +2,9 @@
 contact.csv
 contacts.csv
 venv/
+
+# downloaded by python -m backend.setup_models
+models/
 jarvis.db
 /backend/___pycache___
 /backend/cookie.json

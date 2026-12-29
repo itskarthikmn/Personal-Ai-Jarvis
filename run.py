@@ -1,19 +1,20 @@
 import multiprocessing
 
 
-def startJarvis():
+def startJarvis(wake_event):
     print ("Process 1 Starting...")
     from main import start
-    start()
+    start(wake_event)
     
-def listenHotword():
+def listenHotword(wake_event):
     print ("Process 2 Starting...")
-    from backend.feature import hotword
-    hotword()
+    from backend.wakeword import listen
+    listen(wake_event)
     
 if __name__ == "__main__":
-    process1 = multiprocessing.Process(target=startJarvis)
-    process2 = multiprocessing.Process(target=listenHotword)
+    wake_event = multiprocessing.Event()
+    process1 = multiprocessing.Process(target=startJarvis, args=(wake_event,))
+    process2 = multiprocessing.Process(target=listenHotword, args=(wake_event,))
     process1.start()
     process2.start()
     process1.join()

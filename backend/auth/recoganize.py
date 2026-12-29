@@ -2,15 +2,64 @@ import os
 import time
 import cv2
 
-from backend.config import FACE_MATCH_FRAMES, FACE_MATCH_LIMIT, FACE_TIMEOUT
+from backend.config import (BLINK_CLOSED, BLINK_OPEN, FACE_MATCH_FRAMES, FACE_MATCH_LIMIT,
+                            FACE_TIMEOUT, MODELS_DIR)
 
 MODEL_PATH = "backend\\auth\\trainer\\trainer.yml"
 
 
-def AuthenticateFace():
-    """Return 1 when a known face is seen, 0 when none is seen in time."""
+BLINK_MODEL_PATH = os.path.join(MODELS_DIR, "face_landmarker.task")
+
+
+class BlinkDetector:
+    """Sees eyes open, then closed, then open again. A printed photo can't do that."""
+
+    def __init__(self):
+        import mediapipe as mp
+        from mediapipe.tasks.python import BaseOptions, vision
+        self.mp = mp
+        with open(BLINK_MODEL_PATH, "rb") as file:
+            options = vision.FaceLandmarkerOptions(
+                base_options=BaseOptions(model_asset_buffer=file.read()), output_face_blendshapes=True)
+        self.landmarker = vision.FaceLandmarker.create_from_options(options)
+        self.reset()
+
+    def reset(self):
+        self.stage = 0  # 0 waiting for open eyes, 1 for closed, 2 for open again
+
+    def closed_score(self, face):
+        image = self.mp.Image(self.mp.ImageFormat.SRGB, cv2.cvtColor(face, cv2.COLOR_BGR2RGB))
+        shapes = self.landmarker.detect(image).face_blendshapes
+        if not shapes:
+            return None
+        scores = {shape.category_name: shape.score for shape in shapes[0]}
+        return min(scores["eyeBlinkLeft"], scores["eyeBlinkRight"])
+
+    def blinked(self, face):
+        score = self.closed_score(face)
+        if score is None:
+            self.reset()
+        elif self.stage == 0 and score < BLINK_OPEN:
+            self.stage = 1
+        elif self.stage == 1 and score > BLINK_CLOSED:
+            self.stage = 2
+        elif self.stage == 2 and score < BLINK_OPEN:
+            return True
+        return False
+
+
+def AuthenticateFace(on_match=None):
+    """Return 1 when a known face is seen and blinks, 0 when that does not happen in time.
+
+    on_match is called once, when the face is known and a blink is needed.
+    """
     if not os.path.exists(MODEL_PATH):
         raise RuntimeError("Face unlock is not set up. Follow the README to train your face")
+
+    if not os.path.exists(BLINK_MODEL_PATH):
+        raise RuntimeError("The blink check is not set up. Run the model setup in the README")
+    blink = BlinkDetector()
+    asked = False
 
     flag = 0
     # Local Binary Patterns Histograms
@@ -54,6 +103,8 @@ def AuthenticateFace():
             time.sleep(0.05)
             continue
 
+        frame = img.copy()  # clean copy, without the labels drawn below
+
         # The function converts an input image from one color space to another
         converted_image = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
@@ -66,6 +117,7 @@ def AuthenticateFace():
 
         if len(faces) != 1:
             matches = 0  # unlock only for one clear face
+            blink.reset()
 
         for(x, y, w, h) in faces:
 
@@ -87,6 +139,7 @@ def AuthenticateFace():
                 id = "unknown"
                 accuracy = "  {0}%".format(round(100 - accuracy))
                 matches = 0
+                blink.reset()
 
             cv2.putText(img, str(id), (x+5, y-5), font, 1, (255, 255, 255), 2)
             cv2.putText(img, str(accuracy), (x+5, y+h-5),
@@ -98,8 +151,15 @@ def AuthenticateFace():
         if k == 27:
             break
         if matches >= FACE_MATCH_FRAMES:
-            flag = 1
-            break
+            if not asked and on_match:
+                on_match()
+            asked = True
+            x, y, w, h = faces[0]
+            pad = w // 3  # check the matched face only, not anyone beside it
+            face = frame[max(0, y-pad):y+h+pad, max(0, x-pad):x+w+pad]
+            if blink.blinked(face.copy()):
+                flag = 1
+                break
             
 
     # Do a bit of cleanup

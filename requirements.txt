@@ -1,15 +1,20 @@
+# prebuilt Windows files for llama-cpp-python
+--extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 comtypes==1.5.0
 Eel==0.18.2
 gevent==25.9.1
 greenlet==3.2.4
-hugchat==0.5.1
+llama-cpp-python==0.3.28
+mediapipe==1.5.0
 numpy==2.0.2
+onnxruntime==1.19.2
 opencv-contrib-python==5.1.0.95
+openwakeword==0.6.0
 pillow==11.3.0
-pvporcupine==4.0.3
 PyAudio==0.2.14
 PyAutoGUI==0.9.54
 pygame==2.6.1
 pyttsx3==2.99
 pywhatkit==5.4
+requests==2.32.5
 SpeechRecognition==3.17.0

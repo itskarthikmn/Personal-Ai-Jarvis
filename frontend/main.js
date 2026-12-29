@@ -42,24 +42,27 @@ $(document).ready(function () {
     rippleColor: "#ffffff",
   });
 
-  /** Mic button function that helps when mic button is clicked it will turn on siri wave*/
-  $("#MicBtn").click(function () {
+  // used by the mic button, Ctrl+K and the wake word
+  function startListening() {
+    const locked = !$("#Start").attr("hidden");
+    const busy = !$("#SiriWave").attr("hidden");
+    if (locked || busy) return;
     eel.play_assistant_sound();
     $("#Oval").attr("hidden", true);
     $("#SiriWave").attr("hidden", false);
-    eel.takeAllCommands()()
-  });
+    eel.takeAllCommands()();
+  }
+  $("#MicBtn").click(startListening);
+
+  eel.expose(wakeUp);
+  function wakeUp() {
+    startListening();
+  }
 
   function doc_keyUp(e) {
     // check for ctrl +K
 
-    const locked = !$("#Start").attr("hidden");
-    if (e.key === "k" && e.ctrlKey && !locked) {
-      eel.play_assistant_sound();
-      $("#Oval").attr("hidden", true);
-      $("#SiriWave").attr("hidden", false);
-      eel.takeAllCommands()()
-    }
+    if (e.key === "k" && e.ctrlKey) startListening();
   }
   document.addEventListener("keyup", doc_keyUp, false);
 

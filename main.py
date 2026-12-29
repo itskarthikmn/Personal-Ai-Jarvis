@@ -1,11 +1,17 @@
 import eel
 from backend.auth import recoganize
 from backend.feature import *
-from backend.command import set_unlocked, speak
+from backend.command import set_unlocked, speak, watch_wake_word
 
-def start():
+def start(wake_event=None):
     eel.init("frontend")
+    if wake_event is not None:
+        eel.spawn(watch_wake_word, wake_event)
     play_assistant_sound()
+
+    def ask_for_blink():
+        eel.showJarvisMessage("Now blink your eyes")
+        eel.sleep(0.05)
 
     @eel.expose
     def init():
@@ -19,7 +25,7 @@ def start():
 
         eel.showJarvisMessage("Recognizing Face…")
         try:
-            flag = recoganize.AuthenticateFace()
+            flag = recoganize.AuthenticateFace(ask_for_blink)
         except Exception as e:
             print(f"Face unlock error: {e}")
             message = str(e) if isinstance(e, RuntimeError) else "Face unlock failed"

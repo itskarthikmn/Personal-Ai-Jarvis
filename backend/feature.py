@@ -1,19 +1,14 @@
 import os
 import re
-import struct
 import time
 import webbrowser
 from difflib import SequenceMatcher
 import eel
-from hugchat import hugchat 
-import pvporcupine
-import pyaudio
-import pyautogui
 import pywhatkit as kit
 import pygame
 from backend import command
 from backend.command import speak
-from backend.config import ASSISTANT_NAME, COOKIE_PATH, DEFAULT_COUNTRY_CODE, PORCUPINE_ACCESS_KEY
+from backend.config import ASSISTANT_NAME, DEFAULT_COUNTRY_CODE
 from backend.db import connect
 from backend.helper import extract_yt_term, remove_words
 
@@ -64,46 +59,6 @@ def PlayYoutube(query):
     search_term = extract_yt_term(query)
     speak("Playing " + search_term + " on YouTube")
     kit.playonyt(search_term)
-
-def hotword():
-    if not PORCUPINE_ACCESS_KEY:
-        print("Wake word is off: set PORCUPINE_ACCESS_KEY to turn it on (see README).")
-        return
-    porcupine=None
-    paud=None
-    audio_stream=None
-    try:      
-        # pre trained keywords    
-        porcupine=pvporcupine.create(access_key=PORCUPINE_ACCESS_KEY, keywords=["jarvis","alexa"]) 
-        paud=pyaudio.PyAudio()
-        audio_stream=paud.open(rate=porcupine.sample_rate,channels=1,format=pyaudio.paInt16,input=True,frames_per_buffer=porcupine.frame_length)
-        
-        print("[Listening for hotword: 'jarvis' or 'alexa']")
-        # loop for streaming
-        while True:
-            keyword=audio_stream.read(porcupine.frame_length)
-            keyword=struct.unpack_from("h"*porcupine.frame_length,keyword)
-
-            # processing keyword comes from mic 
-            keyword_index=porcupine.process(keyword)
-
-            # checking first keyword detetcted for not
-            if keyword_index>=0:
-                print("hotword detected")
-
-                # pressing shorcut key ctrl+k
-                pyautogui.hotkey("ctrl", "k")
-                time.sleep(2)
-    except Exception as e:
-        print(f"Wake word stopped: {e}")
-    finally:
-        if porcupine is not None:
-            porcupine.delete()
-        if audio_stream is not None:
-            audio_stream.close()
-        if paud is not None:
-            paud.terminate()
-
 
 def similarContacts(name, contacts):
     """Contacts whose name contains, or sounds close to, the spoken name."""
@@ -182,15 +137,12 @@ def whatsApp(Phone, message, flag, name):
         speak(e)
 
 def chatBot(query):
-    if not os.path.exists(COOKIE_PATH):
-        speak("AI chat is not set up yet. Please add the cookie file.")
+    from backend import chat
+    if not chat.is_ready():
+        speak("AI chat is not set up yet. Please run the model setup in the README")
         return None
-    user_input = query.lower()
-    chatbot = hugchat.ChatBot(cookie_path=COOKIE_PATH)
-    id = chatbot.new_conversation()
-    chatbot.change_conversation(id)
-    response =  chatbot.chat(user_input)
-    print(response)
+    command.show_status("Thinking...")
+    response = chat.ask(query)
     speak(response)
     return response
 
