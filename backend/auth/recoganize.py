@@ -48,7 +48,7 @@ class BlinkDetector:
         return False
 
 
-def AuthenticateFace(on_match=None):
+def AuthenticateFace(on_match=None, limit=FACE_MATCH_LIMIT, should_stop=lambda: False):
     """Return 1 when a known face is seen and blinks, 0 when that does not happen in time.
 
     on_match is called once, when the face is known and a blink is needed.
@@ -95,7 +95,7 @@ def AuthenticateFace(on_match=None):
     matches = 0  # matching frames in a row
     best = None  # closest score seen, printed to help tune FACE_MATCH_LIMIT
     deadline = time.monotonic() + FACE_TIMEOUT
-    while time.monotonic() < deadline:
+    while time.monotonic() < deadline and not should_stop():
 
         ret, img = cam.read()  # read the frames using the above created object
 
@@ -130,7 +130,7 @@ def AuthenticateFace(on_match=None):
             best = accuracy if best is None else min(best, accuracy)
 
             # Check if accuracy is below FACE_MATCH_LIMIT ==> "0" is perfect match
-            if (accuracy < FACE_MATCH_LIMIT):
+            if (accuracy < limit):
                 id = names[id] if 0 < id < len(names) else "user " + str(id)
                 accuracy = "  {0}%".format(round(100 - accuracy))
                 if len(faces) == 1:
@@ -167,7 +167,7 @@ def AuthenticateFace(on_match=None):
     if best is None:
         print("Face check: no face seen")
     else:
-        print(f"Face check: best score {best:.0f}, limit {FACE_MATCH_LIMIT}")
+        print(f"Face check: best score {best:.0f}, limit {limit}")
     cam.release()
     cv2.destroyAllWindows()
     return flag

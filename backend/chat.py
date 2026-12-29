@@ -1,6 +1,7 @@
 """AI chat with a small model that runs on this computer. No account needed."""
 import os
 
+from backend import worker
 from backend.config import ASSISTANT_NAME, CHAT_MODEL_PATH
 
 SYSTEM_PROMPT = (
@@ -22,7 +23,10 @@ def ask(question):
         # imported here because loading takes a few seconds
         from llama_cpp import Llama
         _model = Llama(CHAT_MODEL_PATH, n_ctx=2048, n_threads=max(1, (os.cpu_count() or 4) // 2 - 2), verbose=False)
-    answer = _model.create_chat_completion(
+    parts = []
+    for piece in _model.create_chat_completion(
         [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": question[:2000]}],
-        max_tokens=160, temperature=0.4)
-    return answer["choices"][0]["message"]["content"].strip()
+        max_tokens=160, temperature=0.4, stream=True):
+        worker.check_stop()
+        parts.append(piece["choices"][0]["delta"].get("content") or "")
+    return "".join(parts).strip()

@@ -6,7 +6,7 @@ from difflib import SequenceMatcher
 import eel
 import pywhatkit as kit
 import pygame
-from backend import command
+from backend import command, info, reminders, settings, worker
 from backend.command import speak
 from backend.config import ASSISTANT_NAME, DEFAULT_COUNTRY_CODE
 from backend.db import connect
@@ -128,13 +128,55 @@ def whatsApp(Phone, message, flag, name):
     try:
         if flag == 'message':
             speak("Sending message to " + name)
-            whatsapp.send_message(Phone, message)
+            worker.run(whatsapp.send_message, Phone, message)
             speak("Message sent to " + name)
         else:
             speak(f"Starting {flag} with {name}")
-            whatsapp.start_call(Phone, flag)
+            worker.run(whatsapp.start_call, Phone, flag)
+    except worker.Stopped:
+        raise worker.Stopped("Stopped. Please check WhatsApp")
     except whatsapp.WhatsAppError as e:
         speak(e)
+
+def addReminder(query):
+    what, when = reminders.parse(query)
+    if when is None:
+        speak("Please say a time that is still to come, for example: remind me at 6 pm to call mom")
+        return
+    reminders.add(conn, what, when)
+    if what == "Alarm":
+        speak("Alarm set for " + reminders.describe(when))
+    else:
+        speak(f"Okay, I will remind you at {reminders.describe(when)}: {what}")
+
+
+def listReminders():
+    items = reminders.upcoming(conn)
+    if not items:
+        speak("You have no reminders")
+        return
+    speak(". ".join(f"{what}, {reminders.describe(when)}" for _, what, when in items[:5]))
+
+
+def clearReminders():
+    count = len(reminders.upcoming(conn))
+    if not count:
+        speak("You have no reminders")
+    elif confirm(f"Delete all {count} reminders?"):
+        reminders.delete(conn)
+        speak("Your reminders are deleted")
+    else:
+        speak("Okay, I kept them")
+
+
+def tellWeather(query):
+    city = info.weather_city(query) or settings.get("city")
+    if not city:
+        speak("Which city? Say weather in, and the city name, or set your city in settings")
+        return
+    command.show_status("Checking the weather...")
+    speak(worker.run(info.weather, city, "tomorrow" in query.lower()))
+
 
 def chatBot(query):
     from backend import chat
@@ -142,7 +184,7 @@ def chatBot(query):
         speak("AI chat is not set up yet. Please run the model setup in the README")
         return None
     command.show_status("Thinking...")
-    response = chat.ask(query)
+    response = worker.run(chat.ask, query)
     speak(response)
     return response
 

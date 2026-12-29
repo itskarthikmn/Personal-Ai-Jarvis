@@ -292,3 +292,118 @@ svg {
     0% { opacity: 0; transform: translateY(10px); }
     100% { opacity: 1; transform: translateY(0); }
 }
+
+#PinUnlock {
+    display: flex;
+    gap: 8px;
+    max-width: 280px;
+    margin: 0 auto;
+}
+
+#PinUnlock[hidden],
+#ReminderBar[hidden] {
+    display: none;
+}
+
+#ReminderBar {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 90vw;
+    padding: 12px 16px;
+    color: white;
+    background-color: #191919;
+    border: 2px solid cyan;
+    border-radius: 12px;
+}
+
+.settings-panel {
+    color: white;
+}
+
+.settings-panel h6 {
+    margin: 28px 0 8px;
+    color: cyan;
+}
+
+.settings-panel label {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.settings-panel p {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+#settings-message {
+    min-height: 24px;
+    padding: 0 16px;
+}
+
+.settings-list {
+    list-style: none;
+    padding: 0;
+}
+
+.settings-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid #333;
+}
+
+.settings-entry {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.settings-entry small,
+.settings-list .settings-empty {
+    color: #aaa;
+}
+
+.add-form,
+#PinForm {
+    display: flex;
+    gap: 6px;
+}
+
+/* keep the status, PIN box and retry button on screen under the animation */
+#Start .d-flex[style*="height"] {
+    height: 60vh !important;
+}
+
+#Start .svg-frame,
+#FaceAuth,
+#FaceAuthSuccess,
+#HelloGreet {
+    margin-bottom: 0 !important;
+}
+
+#WishMessage {
+    margin-top: 0 !important;
+    font-size: 24px;
+}
+
+#lock-message {
+    min-height: 32px;
+    margin-top: 4px;
+    font-size: 20px;
+}
+
+#listen-status {
+    max-width: 700px;
+    max-height: 40vh;
+    margin-left: auto;
+    margin-right: auto;
+    overflow-y: auto;
+    font-size: 20px;
+}

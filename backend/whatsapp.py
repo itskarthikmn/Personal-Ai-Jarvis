@@ -11,6 +11,7 @@ import pyautogui
 comtypes.client.GetModule("UIAutomationCore.dll")
 from comtypes.gen import UIAutomationClient as UIA
 
+from backend import worker
 from backend.config import WHATSAPP_BUTTONS
 
 WINDOW_CLASS = "WinUIDesktopWin32WindowClass"
@@ -70,6 +71,7 @@ def _find_draft(uia, text):
 def _wait(find, timeout):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        worker.check_stop()
         try:
             found = find()
         except comtypes.COMError:
@@ -81,6 +83,7 @@ def _wait(find, timeout):
 
 
 def _click(button):
+    worker.check_stop()
     pattern = button.GetCurrentPattern(UIA.UIA_InvokePatternId)
     pattern.QueryInterface(UIA.IUIAutomationInvokePattern).Invoke()
 

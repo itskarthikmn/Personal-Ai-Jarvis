@@ -56,3 +56,33 @@ $("#RetryBtn").click(function () {
   $("#RetryBtn").attr("hidden", true);
   eel.init()();
 });
+
+// PIN, offered on the lock screen when one is set
+eel.has_pin()().then((set) => $("#PinUnlock").attr("hidden", !set));
+
+$("#PinUnlock").submit(async function (e) {
+  e.preventDefault();
+  const pin = $("#pin-box").val();
+  $("#pin-box").val("");
+  $("#pin-message").text(await eel.unlock_with_pin(pin)());
+});
+
+// stop listening, thinking or speaking
+function stopJarvis() {
+  $("#listen-status").text("Stopping...");
+  eel.stop_jarvis()();
+}
+$("#StopBtn").click(stopJarvis);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#SiriWave").attr("hidden")) stopJarvis();
+});
+
+eel.expose(showReminder);
+function showReminder(message) {
+  $("#reminder-text").text(message);
+  $("#ReminderBar").attr("hidden", false);
+}
+$("#ReminderClose").click(function () {
+  $("#ReminderBar").attr("hidden", true);
+  eel.stop_jarvis()();
+});

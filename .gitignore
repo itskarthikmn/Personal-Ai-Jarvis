@@ -6,6 +6,8 @@ venv/
 # downloaded by python -m backend.setup_models
 models/
 jarvis.db
+settings.json
+settings.json.part
 /backend/___pycache___
 /backend/cookie.json
 

@@ -42,7 +42,23 @@ Models: [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruc
 - `open notepad`, `open youtube`
 - `play believer on youtube`
 - `send message to <name>`, `call <name>`, `video call <name>` (needs WhatsApp Desktop; if it is not in English, change `WHATSAPP_BUTTONS` in `backend/config.py`). If the name is not an exact match, Jarvis asks you to confirm first
+- `what time is it`, `what is the date`
+- `weather`, `weather in Mysore`, `weather tomorrow`
+- `remind me at 6 pm to call mom`, `remind me in 10 minutes to check the oven`, `set an alarm for 6 am`
+- `show my reminders`, `delete all reminders`
 - Anything else goes to AI chat
+
+Press **Stop** or Escape to interrupt Jarvis while it is listening, thinking or speaking.
+
+Reminders only sound while Jarvis is running and unlocked. Missed ones are announced the next time you unlock it.
+
+Weather comes from [Open-Meteo](https://open-meteo.com). Only the city name and its location are sent.
+
+## Settings
+
+Press the gear button to change the voice, speech language, face check and weather city, and to manage contacts, apps, websites and reminders. You can also set a backup PIN there, for when the camera can't recognize you. Five wrong PINs lock it for a minute.
+
+Settings are saved in `settings.json`, which Git ignores. The PIN is stored as a hash, not as the number itself. If you forget it, unlock with your face and set a new one, or delete `settings.json`.
 
 ## Face unlock setup
 
