@@ -12,7 +12,7 @@ detector = cv2.CascadeClassifier("backend\\auth\\haarcascade_frontalface_default
 
 def Images_And_Labels(path): # function to fetch the images and labels
 
-    imagePaths = [os.path.join(path,f) for f in os.listdir(path)]     
+    imagePaths = [os.path.join(path,f) for f in os.listdir(path) if f.endswith('.jpg')]     
     faceSamples=[]
     ids = []
 

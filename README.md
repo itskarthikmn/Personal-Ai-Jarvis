@@ -36,7 +36,7 @@ Numbers without a country code get `+91`. Change this in `backend/config.py`.
 
 - `open notepad`, `open youtube`
 - `play believer on youtube`
-- `send message to <name>`, `call <name>`, `video call <name>` (needs WhatsApp Desktop)
+- `send message to <name>`, `call <name>`, `video call <name>` (needs WhatsApp Desktop in English). If the name is not an exact match, Jarvis asks you to confirm first
 - Anything else goes to AI chat
 
 ## Face unlock setup

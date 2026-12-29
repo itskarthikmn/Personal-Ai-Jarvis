@@ -2,7 +2,7 @@ import os
 import time
 import cv2
 
-from backend.config import FACE_MATCH_LIMIT, FACE_TIMEOUT
+from backend.config import FACE_MATCH_FRAMES, FACE_MATCH_LIMIT, FACE_TIMEOUT
 
 MODEL_PATH = "backend\\auth\\trainer\\trainer.yml"
 
@@ -43,6 +43,8 @@ def AuthenticateFace():
 
     # flag = True
 
+    matches = 0  # matching frames in a row
+    best = None  # closest score seen, printed to help tune FACE_MATCH_LIMIT
     deadline = time.monotonic() + FACE_TIMEOUT
     while time.monotonic() < deadline:
 
@@ -62,6 +64,9 @@ def AuthenticateFace():
             minSize=(int(minW), int(minH)),
         )
 
+        if len(faces) != 1:
+            matches = 0  # unlock only for one clear face
+
         for(x, y, w, h) in faces:
 
             # used to draw a rectangle on any image
@@ -70,15 +75,18 @@ def AuthenticateFace():
             # to predict on every single image
             id, accuracy = recognizer.predict(converted_image[y:y+h, x:x+w])
 
-            # Check if accuracy is less them 100 ==> "0" is perfect match
+            best = accuracy if best is None else min(best, accuracy)
+
+            # Check if accuracy is below FACE_MATCH_LIMIT ==> "0" is perfect match
             if (accuracy < FACE_MATCH_LIMIT):
                 id = names[id] if 0 < id < len(names) else "user " + str(id)
                 accuracy = "  {0}%".format(round(100 - accuracy))
-                flag = 1
+                if len(faces) == 1:
+                    matches += 1
             else:
                 id = "unknown"
                 accuracy = "  {0}%".format(round(100 - accuracy))
-                flag = 0
+                matches = 0
 
             cv2.putText(img, str(id), (x+5, y-5), font, 1, (255, 255, 255), 2)
             cv2.putText(img, str(accuracy), (x+5, y+h-5),
@@ -89,12 +97,17 @@ def AuthenticateFace():
         k = cv2.waitKey(10) & 0xff  # Press 'ESC' for exiting video
         if k == 27:
             break
-        if flag == 1:
+        if matches >= FACE_MATCH_FRAMES:
+            flag = 1
             break
             
 
     # Do a bit of cleanup
     
+    if best is None:
+        print("Face check: no face seen")
+    else:
+        print(f"Face check: best score {best:.0f}, limit {FACE_MATCH_LIMIT}")
     cam.release()
     cv2.destroyAllWindows()
     return flag

@@ -3,7 +3,7 @@ import re
 import struct
 import time
 import webbrowser
-from urllib.parse import quote
+from difflib import SequenceMatcher
 import eel
 from hugchat import hugchat 
 import pvporcupine
@@ -11,6 +11,7 @@ import pyaudio
 import pyautogui
 import pywhatkit as kit
 import pygame
+from backend import command
 from backend.command import speak
 from backend.config import ASSISTANT_NAME, COOKIE_PATH, DEFAULT_COUNTRY_CODE, PORCUPINE_ACCESS_KEY
 from backend.db import connect
@@ -104,6 +105,29 @@ def hotword():
             paud.terminate()
 
 
+def similarContacts(name, contacts):
+    """Contacts whose name contains, or sounds close to, the spoken name."""
+    def score(contact):
+        full = contact[0].lower()
+        if name in full:
+            return 1
+        return max(SequenceMatcher(None, name, part).ratio() for part in [full] + full.split())
+
+    matches = [(score(c), c) for c in contacts]
+    matches = [m for m in matches if m[0] >= 0.6]
+    matches.sort(key=lambda m: -m[0])
+    return [c for _, c in matches[:3]]
+
+
+def confirm(question):
+    speak(question + " Say yes or no")
+    answer = (command.takecommand() or "").lower()
+    words = set(re.findall(r"[a-z]+", answer))
+    yes = bool(words & {"yes", "yeah", "yep", "correct", "haan"})
+    no = bool(words & {"no", "not", "nope", "don"})
+    return yes if yes != no else None  # None when there is no clear answer
+
+
 # used to find the contact which we tell
 def findContact(query):
     words_to_remove = [ASSISTANT_NAME, 'hey', 'please', 'can', 'could', 'you', 'make', 'a', 'an', 'to', 'on',
@@ -113,51 +137,49 @@ def findContact(query):
         speak('Please say the contact name')
         return None, None
 
-    # an exact name wins over a partial match
-    cursor.execute("SELECT name, Phone FROM contacts WHERE LOWER(name) LIKE ? ORDER BY LOWER(name) = ? DESC, name", ('%' + name + '%', name))
-    result = cursor.fetchone()
-    if result is None:
-        speak(name + ' does not exist in contacts')
-        return None, None
+    cursor.execute("SELECT name, Phone FROM contacts WHERE name <> '' ORDER BY name")
+    contacts = cursor.fetchall()
+    exact = [c for c in contacts if c[0].lower() == name]
+    if len(exact) == 1:
+        chosen = exact[0]
+    else:
+        # never contact someone on a guess: ask first
+        similar = similarContacts(name, contacts)
+        if not similar:
+            speak(name + ' does not exist in contacts')
+            return None, None
+        chosen = None
+        for contact in similar:
+            label = contact[0]
+            if len(exact) > 1:
+                label += ", number ending " + " ".join(str(contact[1])[-4:])
+            answer = confirm(f"Did you mean {label}?")
+            if answer:
+                chosen = contact
+            if answer is not False:
+                break
+        if chosen is None:
+            speak("Okay, I did not contact anyone")
+            return None, None
 
-    phone = re.sub(r"[^\d+]", "", str(result[1]))
+    phone = re.sub(r"[^\d+]", "", str(chosen[1]))
     if not phone.startswith('+'):
         phone = DEFAULT_COUNTRY_CODE + phone
-    return phone, result[0]
+    return phone, chosen[0]
 
 
 def whatsApp(Phone, message, flag, name):
-    
-
-    if flag == 'message':
-        target_tab = 21
-        jarvis_message = "sending message to "+name
-
-    elif flag == 'call':
-        target_tab = 17
-        message = ''
-        jarvis_message = "calling to "+name
-
-    else:
-        target_tab = 11
-        message = ''
-        jarvis_message = "starting video call with "+name
-
-
-    whatsapp_url = f"whatsapp://send?phone={Phone}&text={quote(message)}"
-
-    # opened twice so the chat has focus once WhatsApp has finished loading
-    os.startfile(whatsapp_url)
-    time.sleep(5)
-    os.startfile(whatsapp_url)
-
-    pyautogui.hotkey('ctrl', 'f')
-
-    for i in range(1, target_tab):
-        pyautogui.hotkey('tab')
-
-    pyautogui.hotkey('enter')
-    speak(jarvis_message)
+    from backend import whatsapp
+    try:
+        if flag == 'message':
+            speak("Sending message to " + name)
+            whatsapp.send_message(Phone, message)
+            speak("Message sent to " + name)
+        else:
+            speak(f"Starting {flag} with {name}")
+            whatsapp.start_call(Phone, flag)
+    except whatsapp.WhatsAppError as e:
+        speak(e)
 
 def chatBot(query):
     if not os.path.exists(COOKIE_PATH):

@@ -1,10 +1,11 @@
 import re
 
 import eel
+import pygame
 import pyttsx3
 import speech_recognition as sr
 
-from backend.config import ASSISTANT_NAME
+from backend.config import ASSISTANT_NAME, SPEECH_LANGUAGE
 
 # commands are refused until face unlock succeeds
 _unlocked = False
@@ -33,23 +34,41 @@ def speak(text):
     eel.receiverText(text)
 
 
+def show_status(message):
+    print(message)
+    eel.showJarvisMessage(message)
+    eel.sleep(0.05)  # let the message reach the screen before listening blocks
+
+
 def takecommand():
+    # wait for the start sound to end, so the microphone does not hear it
+    while pygame.mixer.get_init() and pygame.mixer.music.get_busy():
+        eel.sleep(0.05)
+
     recognizer = sr.Recognizer()
+    # start sensitive and adapt while waiting. Measuring the room noise first
+    # would lose anything said during that time.
+    recognizer.energy_threshold = 200
+    recognizer.pause_threshold = 1.0
+    recognizer.phrase_threshold = 0.1  # keep short commands such as "call mom"
     try:
         with sr.Microphone() as source:
-            print("Listening...")
-            recognizer.adjust_for_ambient_noise(source)
-            audio = recognizer.listen(source, 10, 8)
-        print("Recognizing...")
-        query = recognizer.recognize_google(audio, language="en-US")
-        print(f"User said: {query}")
+            show_status("Listening... speak now")
+            audio = recognizer.listen(source, timeout=10, phrase_time_limit=10)
+        show_status("Recognizing...")
+        query = recognizer.recognize_google(audio, language=SPEECH_LANGUAGE)
+        show_status("You said: " + query)
         return query
+    except sr.WaitTimeoutError:
+        show_status("I didn't hear anything. Please check your microphone")
     except sr.UnknownValueError:
-        print("Could not understand the audio.")
+        show_status("I couldn't understand that. Please try again")
     except sr.RequestError as e:
         print(f"API error: {e}")
+        show_status("Speech recognition needs an internet connection")
     except Exception as e:
         print(f"Error: {e}")
+        show_status("Microphone problem. See the terminal for details")
     return None
 
 
@@ -105,8 +124,6 @@ def takeAllCommands(message=None):
         if query:
             eel.senderText(query)
             run_command(query)
-        else:
-            eel.showJarvisMessage("Sorry, I didn't catch that.")
     except Exception as e:
         print(f"[Error]:{e}")
         eel.showJarvisMessage("Something went wrong.")

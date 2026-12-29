@@ -41,7 +41,7 @@ let messageTimer;
 eel.expose(showJarvisMessage);
 function showJarvisMessage(message) {
   clearTimeout(messageTimer);
-  $("#lock-message").text(message);
+  $("#lock-message, #listen-status").text(message);
   $("#jarvis-response").text(message).css("opacity", 1);
   messageTimer = setTimeout(() => $("#jarvis-response").css("opacity", 0), 3000);
 }
