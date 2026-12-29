@@ -1,5 +1,7 @@
 /envjarvis 
 contact.csv
+contacts.csv
+venv/
 jarvis.db
 /backend/___pycache___
 /backend/cookie.json

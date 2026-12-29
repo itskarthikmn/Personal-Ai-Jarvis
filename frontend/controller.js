@@ -36,59 +36,23 @@ function ShowHood() {
   $("#SiriWave").attr("hidden", true);
 }
 
-// this is for controller.js
+// show a status message on the lock screen and on the main screen
+let messageTimer;
+eel.expose(showJarvisMessage);
 function showJarvisMessage(message) {
-    const msgBox = document.getElementById('jarvis-response');
-    msgBox.innerText = message;
-
-    // Optional: Add a fade animation or delay
-    msgBox.style.opacity = 1;
-    setTimeout(() => {
-        msgBox.style.opacity = 0;
-    }, 3000); // hides after 3s
+  clearTimeout(messageTimer);
+  $("#lock-message").text(message);
+  $("#jarvis-response").text(message).css("opacity", 1);
+  messageTimer = setTimeout(() => $("#jarvis-response").css("opacity", 0), 3000);
 }
 
-eel.expose(showJarvisMessage);
+// offered when face unlock fails
+eel.expose(showRetry);
+function showRetry() {
+  $("#RetryBtn").attr("hidden", false);
+}
 
-// 🎤 Mic button event
-document.getElementById("MicBtn").addEventListener("click", async () => {
-  console.log("🎙 Mic button clicked");
-  const messageBox = document.querySelector(".siri-message");
-
-  if (messageBox) messageBox.textContent = "Listening...";
-  // eel.DisplayMessage("Listening...");
-  $("#Oval").attr("hidden", true);
-  $("#SiriWave").attr("hidden", false);
-
-  try {
-    await eel.play_assistant_sound()();
-    const result = await eel.takeAllCommands()();
-    console.log("Voice Result:", result);
-
-    if (result && result !== "Sorry, I didn't get that.") {
-      if (typeof eel.senderText === "function") eel.senderText(result);
-      if (typeof eel.DisplayMessage === "function") eel.DisplayMessage("You said", result);
-      else if (messageBox) messageBox.textContent = `You said: ${result}`;
-    } else {
-      if (typeof eel.DisplayMessage === "function") {
-        eel.DisplayMessage("Sorry, I didn't catch that.");
-      }
-    }
-
-    setTimeout(() => {
-      ShowHood();
-    }, 2000);
-
-  } catch (error) {
-    console.error("🚨 Error calling takeAllCommands:", error);
-    if (typeof eel.DisplayMessage === "function") {
-      eel.DisplayMessage("Something went wrong.");
-    } else if (messageBox) {
-      messageBox.textContent = "Error processing voice input.";
-    }
-
-    setTimeout(() => {
-      ShowHood();
-    }, 2000);
-  }
+$("#RetryBtn").click(function () {
+  $("#RetryBtn").attr("hidden", true);
+  eel.init()();
 });

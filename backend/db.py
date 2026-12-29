@@ -1,72 +1,58 @@
-import csv
+"""SQLite database (jarvis.db) holding apps, websites and contacts.
+
+Run from the project folder:
+    python -m backend.db                              create the database
+    python -m backend.db add-app "vs code" "C:\\path\\to\\Code.exe"
+    python -m backend.db add-site "my site" "https://example.com"
+    python -m backend.db add-contact "name" "9876543210"
+"""
 import sqlite3
+import sys
 
-conn = sqlite3.connect("jarvis.db")
-cursor = conn.cursor()
+from backend.config import DB_PATH
 
-query = "CREATE TABLE IF NOT EXISTS sys_command(id integer primary key, name VARCHAR(100), path VARCHAR(1000))"
-cursor.execute(query)
-query = "CREATE TABLE IF NOT EXISTS web_command(id integer primary key, name VARCHAR(100), url VARCHAR(1000))"
-cursor.execute(query)
-
-
-    # # to insert values in sys_command and web_command
-# query = "INSERT INTO sys_command VALUES (null,'Visual Studio Code', 'C:\\Users\\Karthik M N\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Visual Studio Code')"
-# cursor.execute(query)
-# conn.commit()
-# query = "INSERT INTO web_command VALUES (null,'whatsapp web','https://web.whatsapp.com/')"
-# cursor.execute(query)
-# conn.commit()
-
-    # #to delete unwonted tables
-# query = "DELETE FROM web_command WHERE name='whatsapp'"
-# cursor.execute(query)
-# conn.commit()
+DEFAULT_SITES = [
+    ("youtube", "https://www.youtube.com"),
+    ("google", "https://www.google.com"),
+    ("gmail", "https://mail.google.com"),
+    ("github", "https://github.com"),
+    ("whatsapp web", "https://web.whatsapp.com"),
+]
 
 
-
-    # #testing module
-# app_name = "Visual Studio Code"
-# cursor.execute('SELECT path FROM sys_command WHERE name IN (?)', (app_name,))
-# results = cursor.fetchall()
-# print(results[0][0])
-
-
-    # #to create contacts table
-# cursor.execute('''CREATE TABLE IF NOT EXISTS contacts (id INTEGER PRIMARY KEY, name VARCHAR(200), Phone VARCHAR(255), email VARCHAR(255) NULL)''') 
-
-
-
-    # # to insert multiple contacts
-# desired_columns_indices = [0, 18]
- 
-# with open('contacts.csv', 'r', encoding='utf-8') as csvfile:
-#     csvreader = csv.reader(csvfile)
-#     for row in csvreader:
-#         selected_data = [row[i] for i in desired_columns_indices]
-#         cursor.execute(''' INSERT INTO contacts (id, 'name', 'Phone') VALUES (null, ?,? );''', tuple(selected_data))
-
-    # # Commit changes and close connection
-# conn.commit()
-# conn.close()
-# print("Data inserted successfully") 
+def connect(path=DB_PATH):
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE IF NOT EXISTS sys_command(id INTEGER PRIMARY KEY, name VARCHAR(100), path VARCHAR(1000))")
+    conn.execute("CREATE TABLE IF NOT EXISTS web_command(id INTEGER PRIMARY KEY, name VARCHAR(100), url VARCHAR(1000))")
+    conn.execute("CREATE TABLE IF NOT EXISTS contacts(id INTEGER PRIMARY KEY, name VARCHAR(200), Phone VARCHAR(255), email VARCHAR(255) NULL)")
+    # only fill in the default websites when there are none yet
+    if conn.execute("SELECT COUNT(*) FROM web_command").fetchone()[0] == 0:
+        conn.executemany("INSERT INTO web_command(name, url) VALUES (?, ?)", DEFAULT_SITES)
+    conn.commit()
+    return conn
 
 
-
-    # # to insert single contact
-# query = "INSERT INTO contacts VALUES (null,'pawan', '1234567890', 'null')"
-# cursor.execute(query)
-# conn.commit() 
-
-
-
-    # # to set query
-# query = 'Darshan'
-# query = query.strip().lower()  # Added parentheses to call the method
+INSERTS = {
+    "add-app": "INSERT INTO sys_command(name, path) VALUES (?, ?)",
+    "add-site": "INSERT INTO web_command(name, url) VALUES (?, ?)",
+    "add-contact": "INSERT INTO contacts(name, Phone) VALUES (?, ?)",
+}
 
 
-    # #to fetch contact from data base
-# cursor.execute("SELECT Phone FROM contacts WHERE LOWER(name) LIKE ? OR LOWER(name) LIKE ?", 
-#                ('%' + query + '%', query + '%'))
-# results = cursor.fetchall()
-# print(results[0][0])
+def main(args):
+    if args and (args[0] not in INSERTS or len(args) != 3):
+        print(__doc__)
+        return 1
+    conn = connect()
+    if args:
+        conn.execute(INSERTS[args[0]], (args[1], args[2]))
+        conn.commit()
+        print("Saved " + args[1])
+    else:
+        print("Database ready: " + DB_PATH)
+    conn.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jarvis</title>
-    <link rel="shortcut icon" href="/frontend/assets/img/logo.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="assets/img/logo.ico" type="image/x-icon">
 
     <!-- Bootsrap for css-->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -267,12 +267,17 @@
                             Initializing...
                         </h1>
                     </div>
+                    <!-- face unlock status -->
+                    <div class="text-center">
+                        <div id="lock-message" class="jarvis-text"></div>
+                        <button id="RetryBtn" class="btn btn-outline-info mt-3" hidden>Try again</button>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- circle that rounds like jarvis -->
-        <section id="Oval" class="mb-4">
+        <section id="Oval" class="mb-4" hidden>
             <div class="row">
                 <div class="col-md-1"></div> <!--md-1,md-10,md-1 -- Bootstrap classes-->
                 <div class="col-md-10">
@@ -296,10 +301,11 @@
                                 <!--text box to enter text such as quetions-->
                                 <input type="text" id="chatbox" name="chatbox" placeholder="Ask me anything..."
                                     class="input-field" />
-                                <button id="SendBtn" class="glow-on-hover">
+                                <button id="SendBtn" class="glow-on-hover" hidden>
                                     <i class="bi bi-send"></i>
+                                </button>
                                     <!--mic button to speek to jarvis-->
-                                    <button id="MicBtn" class="glow-on-hover" hidden>
+                                    <button id="MicBtn" class="glow-on-hover">
                                         <i class="bi bi-mic"></i>
                                     </button>
                                     <!--chat button to chat-->
@@ -320,7 +326,7 @@
             </div>
         </section>
         <!--Siri Wave-->
-        <div id="SiriWave" class="mb-4">
+        <div id="SiriWave" class="mb-4" hidden>
             <div class="container">
                 <div class="row">
                     <div class="col-md-12">
@@ -348,19 +354,14 @@
         <div id="chat-canvas-body" class="offcanvas-body"></div>
     </div>
     <!-- Particle js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
-    <script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.11.2/jquery-ui.min.js"></script>
 
 
     <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
 
     <!-- jQuery UI -->
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
     <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
-
-    <!--Jquery  -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
 
     <script type="text/javascript" src="/eel.js"></script>
     <script type="text/javascript" src="main.js"></script>

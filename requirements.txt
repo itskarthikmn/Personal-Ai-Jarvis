@@ -1,0 +1,14 @@
+Eel==0.18.2
+gevent==25.9.1
+greenlet==3.2.4
+hugchat==0.5.1
+numpy==2.0.2
+opencv-contrib-python==5.1.0.95
+pillow==11.3.0
+pvporcupine==4.0.3
+PyAudio==0.2.14
+PyAutoGUI==0.9.54
+pygame==2.6.1
+pyttsx3==2.99
+pywhatkit==5.4
+SpeechRecognition==3.17.0

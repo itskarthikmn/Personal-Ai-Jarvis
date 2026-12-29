@@ -1,11 +1,9 @@
 import os
 import re
-from shlex import quote
-import sqlite3
 import struct
-import subprocess
 import time
 import webbrowser
+from urllib.parse import quote
 import eel
 from hugchat import hugchat 
 import pvporcupine
@@ -14,11 +12,12 @@ import pyautogui
 import pywhatkit as kit
 import pygame
 from backend.command import speak
-from backend.config import ASSISTANT_NAME
+from backend.config import ASSISTANT_NAME, COOKIE_PATH, DEFAULT_COUNTRY_CODE, PORCUPINE_ACCESS_KEY
+from backend.db import connect
 from backend.helper import extract_yt_term, remove_words
 
 # to define cursor
-conn = sqlite3.connect("jarvis.db")
+conn = connect()
 cursor = conn.cursor()
 
 
@@ -33,55 +32,48 @@ def play_assistant_sound():
         print(f"Error playing sound: {e}")
 
         
-def openCommand(query):
-    query=query.replace(ASSISTANT_NAME,"")
-    query=query.replace("open","")
-    query.lower()
+def openCommand(app_name):
+    app_name = app_name.strip().rstrip(".?!")
+    if not app_name:
+        return
 
-    app_name = query.strip()
-    # strip() commend deletes extra space before and after the query
+    cursor.execute('SELECT path FROM sys_command WHERE LOWER(name) = LOWER(?)', (app_name,))
+    app = cursor.fetchone()
+    cursor.execute('SELECT url FROM web_command WHERE LOWER(name) = LOWER(?)', (app_name,))
+    site = cursor.fetchone()
 
-    if app_name != "":
-
-        try:
-            cursor.execute( 
-                'SELECT path FROM sys_command WHERE name IN (?)', (app_name,))
-            results = cursor.fetchall()
-
-            if len(results) != 0:
-                speak("Opening "+query)
-                os.startfile(results[0][0])
-
-            elif len(results) == 0: 
-                cursor.execute(
-                'SELECT url FROM web_command WHERE name IN (?)', (app_name,))
-                results = cursor.fetchall()
-                
-                if len(results) != 0:
-                    speak("Opening "+query)
-                    webbrowser.open(results[0][0])
-
-                else:
-                    speak("Opening "+query)
-                    try:
-                        os.system('start '+query)
-                    except:
-                        speak("not found")
-        except:
-            speak("some thing went wrong")
+    try:
+        if app:
+            os.startfile(app[0])
+        elif site:
+            webbrowser.open(site[0])
+        elif re.fullmatch(r"[\w +-]+", app_name):
+            # startfile opens one program by name and never runs it as a shell command
+            os.startfile(app_name)
+        else:
+            speak("I can't open that")
+            return
+    except OSError as e:
+        print(f"Could not open {app_name}: {e}")
+        speak(app_name + " not found")
+        return
+    speak("Opening " + app_name)
 
 def PlayYoutube(query):
     search_term = extract_yt_term(query)
-    speak("Playing"+search_term+"on YouTube")
+    speak("Playing " + search_term + " on YouTube")
     kit.playonyt(search_term)
 
 def hotword():
+    if not PORCUPINE_ACCESS_KEY:
+        print("Wake word is off: set PORCUPINE_ACCESS_KEY to turn it on (see README).")
+        return
     porcupine=None
     paud=None
     audio_stream=None
     try:      
         # pre trained keywords    
-        porcupine=pvporcupine.create(keywords=["jarvis","alexa"]) 
+        porcupine=pvporcupine.create(access_key=PORCUPINE_ACCESS_KEY, keywords=["jarvis","alexa"]) 
         paud=pyaudio.PyAudio()
         audio_stream=paud.open(rate=porcupine.sample_rate,channels=1,format=pyaudio.paInt16,input=True,frames_per_buffer=porcupine.frame_length)
         
@@ -99,12 +91,11 @@ def hotword():
                 print("hotword detected")
 
                 # pressing shorcut key ctrl+k
-                import pyautogui as autogui
-                autogui.keyDown("ctrl")
-                autogui.press("k")
+                pyautogui.hotkey("ctrl", "k")
                 time.sleep(2)
-                autogui.keyUp("win")                
-    except:
+    except Exception as e:
+        print(f"Wake word stopped: {e}")
+    finally:
         if porcupine is not None:
             porcupine.delete()
         if audio_stream is not None:
@@ -115,24 +106,24 @@ def hotword():
 
 # used to find the contact which we tell
 def findContact(query):
-    
-    words_to_remove = [ASSISTANT_NAME, 'make', 'a', 'to', 'phone', 'call', 'send', 'message', 'wahtsapp', 'video']
-    query = remove_words(query, words_to_remove)
+    words_to_remove = [ASSISTANT_NAME, 'hey', 'please', 'can', 'could', 'you', 'make', 'a', 'an', 'to', 'on',
+                       'phone', 'voice', 'video', 'call', 'send', 'message', 'whatsapp']
+    name = remove_words(query, words_to_remove).strip().lower()
+    if not name:
+        speak('Please say the contact name')
+        return None, None
 
-    try:
-        query = query.strip().lower()
-        cursor.execute("SELECT Phone FROM contacts WHERE LOWER(name) LIKE ? OR LOWER(name) LIKE ?", ('%' + query + '%', query + '%'))
-        results = cursor.fetchall()
-        print(results[0][0])
-        mobile_number_str = str(results[0][0])
+    # an exact name wins over a partial match
+    cursor.execute("SELECT name, Phone FROM contacts WHERE LOWER(name) LIKE ? ORDER BY LOWER(name) = ? DESC, name", ('%' + name + '%', name))
+    result = cursor.fetchone()
+    if result is None:
+        speak(name + ' does not exist in contacts')
+        return None, None
 
-        if not mobile_number_str.startswith('+91'):
-            mobile_number_str = '+91' + mobile_number_str
-
-        return mobile_number_str, query
-    except:
-        speak('not exist in contacts')
-        return 0, 0
+    phone = re.sub(r"[^\d+]", "", str(result[1]))
+    if not phone.startswith('+'):
+        phone = DEFAULT_COUNTRY_CODE + phone
+    return phone, result[0]
 
 
 def whatsApp(Phone, message, flag, name):
@@ -140,7 +131,7 @@ def whatsApp(Phone, message, flag, name):
 
     if flag == 'message':
         target_tab = 21
-        jarvis_message = "message send successfully to "+name
+        jarvis_message = "sending message to "+name
 
     elif flag == 'call':
         target_tab = 17
@@ -150,23 +141,16 @@ def whatsApp(Phone, message, flag, name):
     else:
         target_tab = 11
         message = ''
-        jarvis_message = "staring video call with "+name
+        jarvis_message = "starting video call with "+name
 
 
-    # Encode the message for URL
-    encoded_message = quote(message)
-    print(encoded_message)
-    # Construct the URL
-    whatsapp_url = f"whatsapp://send?phone={Phone}&text={encoded_message}"
+    whatsapp_url = f"whatsapp://send?phone={Phone}&text={quote(message)}"
 
-    # Construct the full command
-    full_command = f'start "" "{whatsapp_url}"'
-
-    # Open WhatsApp with the constructed URL using cmd.exe
-    subprocess.run(full_command, shell=True)
+    # opened twice so the chat has focus once WhatsApp has finished loading
+    os.startfile(whatsapp_url)
     time.sleep(5)
-    subprocess.run(full_command, shell=True)
-    
+    os.startfile(whatsapp_url)
+
     pyautogui.hotkey('ctrl', 'f')
 
     for i in range(1, target_tab):
@@ -176,8 +160,11 @@ def whatsApp(Phone, message, flag, name):
     speak(jarvis_message)
 
 def chatBot(query):
+    if not os.path.exists(COOKIE_PATH):
+        speak("AI chat is not set up yet. Please add the cookie file.")
+        return None
     user_input = query.lower()
-    chatbot = hugchat.ChatBot(cookie_path="backend\cookie.json")
+    chatbot = hugchat.ChatBot(cookie_path=COOKIE_PATH)
     id = chatbot.new_conversation()
     chatbot.change_conversation(id)
     response =  chatbot.chat(user_input)

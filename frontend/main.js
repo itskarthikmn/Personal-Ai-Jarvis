@@ -53,7 +53,8 @@ $(document).ready(function () {
   function doc_keyUp(e) {
     // check for ctrl +K
 
-    if (e.key === "k" && e.ctrlKey) {
+    const locked = !$("#Start").attr("hidden");
+    if (e.key === "k" && e.ctrlKey && !locked) {
       eel.play_assistant_sound();
       $("#Oval").attr("hidden", true);
       $("#SiriWave").attr("hidden", false);
@@ -101,32 +102,25 @@ $(document).ready(function () {
       PlayAssistant(message);
     }
   });
+  // text() keeps messages as plain text, so they can't add HTML to the page
+  function addChatMessage(message, side, style) {
+    if (message.trim() === "") return;
+    const bubble = $("<div>").addClass(style).text(message);
+    const row = $("<div>").addClass("row mb-4 justify-content-" + side);
+    row.append($("<div>").addClass("width-size").append(bubble));
+
+    const chatBox = document.getElementById("chat-canvas-body");
+    $(chatBox).append(row);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
   eel.expose(senderText);
   function senderText(message) {
-    var chatBox = document.getElementById("chat-canvas-body");
-    if (message.trim() !== "") {
-      chatBox.innerHTML += `<div class="row justify-content-end mb-4">
-          <div class = "width-size">
-          <div class="sender_message">${message}</div>
-      </div>`;
-
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
+    addChatMessage(message, "end", "sender_message");
   }
+
   eel.expose(receiverText);
   function receiverText(message) {
-    var chatBox = document.getElementById("chat-canvas-body");
-    if (message.trim() !== "") {
-      chatBox.innerHTML += `<div class="row justify-content-start mb-4">
-          <div class = "width-size">
-          <div class="receiver_message">${message}</div>
-          </div>
-      </div>`;
-
-      // Scroll to the bottom of the chat box
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
+    addChatMessage(message, "start", "receiver_message");
   }
 });
-
-
