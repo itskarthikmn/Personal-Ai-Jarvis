@@ -13,6 +13,7 @@ openwakeword==0.6.0
 pillow==11.3.0
 PyAudio==0.2.14
 PyAutoGUI==0.9.54
+pycaw==20260921
 pygame==2.6.1
 pyttsx3==2.99
 pywhatkit==5.4

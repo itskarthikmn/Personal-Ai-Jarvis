@@ -6,7 +6,7 @@ from difflib import SequenceMatcher
 import eel
 import pywhatkit as kit
 import pygame
-from backend import command, info, reminders, settings, worker
+from backend import command, computer, info, notes, reminders, settings, web, worker
 from backend.command import speak
 from backend.config import ASSISTANT_NAME, DEFAULT_COUNTRY_CODE
 from backend.db import connect
@@ -167,6 +167,75 @@ def clearReminders():
         speak("Your reminders are deleted")
     else:
         speak("Okay, I kept them")
+
+
+def addNote(text):
+    text = text.strip()
+    if not text:
+        speak("What should I write down?")
+        text = command.takecommand()
+        if not text:
+            speak("I did not hear a note")
+            return
+    notes.add(conn, text)
+    speak("Noted: " + text)
+
+
+def listNotes():
+    items = notes.all_notes(conn)
+    if not items:
+        speak("You have no notes")
+        return
+    speak(". ".join(text for _, text, _ in items[:5]))
+
+
+def clearNotes():
+    count = len(notes.all_notes(conn))
+    if not count:
+        speak("You have no notes")
+    elif confirm(f"Delete all {count} notes?"):
+        notes.delete(conn)
+        speak("Your notes are deleted")
+    else:
+        speak("Okay, I kept them")
+
+
+def searchWeb(text):
+    text, address = web.search_url(text)
+    speak("Searching for " + text)
+    webbrowser.open(address)
+
+
+def controlComputer(query):
+    """Run a computer command. Return False if the query is not one."""
+    if computer.CANCEL.match(query):
+        speak("Cancelled" if computer.cancel_shutdown() else "No shutdown was planned")
+    elif computer.SHUTDOWN.match(query) or computer.RESTART.match(query):
+        restart = bool(computer.RESTART.match(query))
+        name = "restart" if restart else "shut down"
+        if confirm(f"Do you want to {name} this computer?"):
+            computer.shutdown(restart)
+            speak(f"Your computer will {name} in {computer.SHUTDOWN_DELAY} seconds. Say cancel shutdown to stop it")
+        else:
+            speak(f"Okay, I will not {name}")
+    elif computer.LOCK.match(query):
+        speak("Locking the screen")
+        computer.lock()
+    elif computer.SCREENSHOT.match(query):
+        computer.screenshot()
+        speak("Screenshot saved in your Pictures folder, inside Jarvis")
+    elif computer.MUTE.match(query):
+        speak("Muting")
+        computer.set_mute(True)
+    elif computer.UNMUTE.match(query):
+        computer.set_mute(False)
+        speak("Sound is on")
+    else:
+        answer = worker.run(computer.change_level, query)
+        if answer is None:
+            return False
+        speak(answer)
+    return True
 
 
 def tellWeather(query):

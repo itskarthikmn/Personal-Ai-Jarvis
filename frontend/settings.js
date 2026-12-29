@@ -5,6 +5,7 @@ $(function () {
     apps: { empty: "No apps yet" },
     sites: { empty: "No websites yet" },
     reminders: { empty: "No reminders. Try: remind me at 6 pm to call mom" },
+    notes: { empty: "No notes. Try: take a note buy milk" },
   };
 
   function say(message, isError) {

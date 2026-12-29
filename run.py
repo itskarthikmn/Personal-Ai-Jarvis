@@ -1,4 +1,13 @@
 import multiprocessing
+import os
+import sys
+
+# the desktop shortcut starts Jarvis without a terminal, so keep its messages in a file
+if sys.stdout is None or sys.stderr is None:
+    LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis.log")
+    if __name__ == "__main__":
+        open(LOG, "w").close()  # start fresh, then both processes add to the end
+    sys.stdout = sys.stderr = open(LOG, "a", encoding="utf-8", buffering=1)
 
 
 def startJarvis(wake_event):

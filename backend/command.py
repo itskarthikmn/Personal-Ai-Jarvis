@@ -5,7 +5,7 @@ import eel
 import pygame
 import speech_recognition as sr
 
-from backend import info, reminders, settings, worker
+from backend import computer, info, notes, reminders, settings, web, worker
 from backend.config import ASSISTANT_NAME
 
 # commands are refused until face unlock succeeds
@@ -181,6 +181,19 @@ def run_command(query):
         feature.listReminders()
     elif reminders.CLEAR.match(spoken):
         feature.clearReminders()
+    elif notes.LIST.match(spoken):
+        feature.listNotes()
+    elif notes.CLEAR.match(spoken):
+        feature.clearNotes()
+    elif notes.ADD.match(spoken):
+        feature.addNote(notes.ADD.match(spoken).group(1))
+    elif feature.controlComputer(spoken):
+        pass
+    elif web.SEARCH.match(spoken):
+        feature.searchWeb(web.SEARCH.match(spoken).group(1))
+    elif web.NEWS.match(spoken):
+        show_status("Getting the news...")
+        speak(worker.run(web.news, web.NEWS.match(spoken).group(1) or ""))
     elif open_match:
         feature.openCommand(open_match.group(1))
     elif is_message or CALL_COMMAND.match(query):

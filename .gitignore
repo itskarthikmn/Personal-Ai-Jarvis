@@ -8,6 +8,8 @@ models/
 jarvis.db
 settings.json
 settings.json.part
+jarvis.log
+.pytest_cache/
 /backend/___pycache___
 /backend/cookie.json
 

@@ -26,6 +26,7 @@ def connect(path=DB_PATH):
     conn.execute("CREATE TABLE IF NOT EXISTS web_command(id INTEGER PRIMARY KEY, name VARCHAR(100), url VARCHAR(1000))")
     conn.execute("CREATE TABLE IF NOT EXISTS contacts(id INTEGER PRIMARY KEY, name VARCHAR(200), Phone VARCHAR(255), email VARCHAR(255) NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS reminders(id INTEGER PRIMARY KEY, text VARCHAR(500), due REAL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, text VARCHAR(1000), created VARCHAR(20))")
     # only fill in the default websites when there are none yet
     if conn.execute("SELECT COUNT(*) FROM web_command").fetchone()[0] == 0:
         conn.executemany("INSERT INTO web_command(name, url) VALUES (?, ?)", DEFAULT_SITES)

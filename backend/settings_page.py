@@ -5,7 +5,7 @@ import re
 
 import eel
 
-from backend import command, reminders, settings
+from backend import command, notes, reminders, settings
 from backend.feature import conn
 
 TABLES = {
@@ -36,6 +36,7 @@ def get_settings():
              for kind, (table, column) in TABLES.items()}
     lists["reminders"] = [{"id": i, "name": text, "value": reminders.describe(when)}
                           for i, text, when in reminders.upcoming(conn)]
+    lists["notes"] = [{"id": i, "name": text, "value": created} for i, text, created in notes.all_notes(conn)]
     return {
         "values": {name: settings.get(name) for name in settings.DEFAULTS},
         "voices": command.voice_names(),
@@ -96,6 +97,9 @@ def add_entry(kind, name, value):
 def delete_entry(kind, entry_id):
     if kind == "reminders":
         reminders.delete(conn, int(entry_id))
+        return
+    if kind == "notes":
+        notes.delete(conn, int(entry_id))
         return
     if kind not in TABLES:
         raise ValueError("Unknown list")
